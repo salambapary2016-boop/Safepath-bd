@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafePath BD — Child Legal Aid & Emergency Helpline</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --danger: #dc2626;
+      --danger-dark: #991b1b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    /* MODULE 1: STEALTH CALCULATOR */
+    #calculator-view {
+      display: none;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #fff;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .calc-box {
+      background: #1e293b;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    }
+    .calc-top { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+    #calc-display {
+      width: 100%;
+      height: 64px;
+      background: #0f172a;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 28px;
+      text-align: right;
+      padding: 0 14px;
+      margin-bottom: 14px;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .c-btn {
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background: #334155;
+      color: #fff;
+      cursor: pointer;
+    }
+    .c-btn.op { background: #0284c7; }
+    .c-btn.eq { background: #16a34a; grid-column: span 2; }
+    .c-btn.clr { background: #dc2626; }
+
+    /* MODULE 2: FAKE CALL ESCAPE */
+    #fake-call-view {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      z-index: 200;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 60px 24px;
+      text-align: center;
+    }
+    .caller-avatar {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      margin: 0 auto 16px;
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+      70% { box-shadow: 0 0 0 22px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .call-actions { display: flex; gap: 48px; }
+    .call-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: none;
+      font-size: 26px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    /* MODULE 3: MAIN LEGAL AID UI */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      user-select: none;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; }
+    .brand p { font-size: 11px; opacity: 0.9; }
+    .top-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill-btn {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-lang { background: rgba(255,255,255,0.2); color: #fff; }
+    .btn-fakecall { background: #38bdf8; color: #0f172a; }
+    .btn-hide { background: #facc15; color: #0f172a; }
+
+    .container { max-width: 820px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 { font-size: 15px; font-weight: 700; }
+
+    .sos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .sos-item {
+      background: #fef2f2;
+      border: 1.5px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .sos-item:hover { background: #fee2e2; }
+    .sos-num { font-size: 18px; font-weight: 800; color: var(--danger); display: block; }
+    .sos-desc { font-size: 12px; font-weight: 600; color: var(--text); }
+
+    #step2-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      background: #fef2f2;
+      border: 2px solid var(--danger);
+      border-radius: 10px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .dial-btn {
+      background: var(--danger);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .silent-sms-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sms-copy-btn {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: #f0fdfa;
+      color: var(--primary-dark);
+      border: 1px solid #99f6e4;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #chat-box {
+      height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .msg { max-width: 88%; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+    .msg.bot { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
+    .msg.user { background: var(--primary); color: #fff; align-self: flex-end; }
+    .msg-tools { display: flex; gap: 10px; margin-top: 6px; font-size: 11px; }
+    .tool-link { color: var(--primary); font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .source-drawer {
+      display: none;
+      margin-top: 6px;
+      padding: 8px;
+      background: #f1f5f9;
+      border-left: 3px solid var(--primary);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
+
+    .input-bar { display: flex; gap: 6px; }
+    #user-input {
+      flex: 1;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .icon-btn {
+      background: #e2e8f0;
+      border: none;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #send-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .footer-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .verify-btn {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.65);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 150;
+    }
+    .modal-box {
+      background: #fff;
+      max-width: 500px;
+      width: 100%;
+      border-radius: 14px;
+      padding: 18px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .adv-row { border-bottom: 1px solid var(--border); padding: 9px 0; font-size: 13px; }
+    .adv-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. STEALTH CALCULATOR VIEW -->
+  <div id="calculator-view">
+    <div class="calc-box">
+      <div class="calc-top">
+        <span>Standard Calculator</span>
+        <span onclick="StealthModule.toggle()" style="cursor:pointer;padding:0 6px;" title="Return">•</span>
+      </div>
+      <input type="text" id="calc-display" readonly placeholder="0" />
+      <div class="calc-grid">
+        <button class="c-btn clr" onclick="StealthModule.clear()">C</button>
+        <button class="c-btn" onclick="StealthModule.add('(')">(</button>
+        <button class="c-btn" onclick="StealthModule.add(')')">)</button>
+        <button class="c-btn op" onclick="StealthModule.add('/')">÷</button>
+        <button class="c-btn" onclick="StealthModule.add('7')">7</button>
+        <button class="c-btn" onclick="StealthModule.add('8')">8</button>
+        <button class="c-btn" onclick="StealthModule.add('9')">9</button>
+        <button class="c-btn op" onclick="StealthModule.add('*')">×</button>
+        <button class="c-btn" onclick="StealthModule.add('4')">4</button>
+        <button class="c-btn" onclick="StealthModule.add('5')">5</button>
+        <button class="c-btn" onclick="StealthModule.add('6')">6</button>
+        <button class="c-btn op" onclick="StealthModule.add('-')">−</button>
+        <button class="c-btn" onclick="StealthModule.add('1')">1</button>
+        <button class="c-btn" onclick="StealthModule.add('2')">2</button>
+        <button class="c-btn" onclick="StealthModule.add('3')">3</button>
+        <button class="c-btn op" onclick="StealthModule.add('+')">+</button>
+        <button class="c-btn" onclick="StealthModule.add('0')">0</button>
+        <button class="c-btn" onclick="StealthModule.add('.')">.</button>
+        <button class="c-btn eq" onclick="StealthModule.eval()">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. FAKE CALL ESCAPE VIEW -->
+  <div id="fake-call-view">
+    <div>
+      <div class="caller-avatar">📞</div>
+      <h2 style="font-size:26px;">Ammu (Home)</h2>
+      <p id="call-timer" style="color:#94a3b8;margin-top:6px;">Incoming mobile call...</p>
+    </div>
+    <div class="call-actions">
+      <button class="call-circle" style="background:#dc2626;" onclick="EscapeCallModule.end()">✕</button>
+      <button class="call-circle" style="background:#16a34a;" onclick="EscapeCallModule.answer()">📞</button>
+    </div>
+  </div>
+
+  <!-- 3. MAIN LEGAL AID VIEW -->
+  <div id="legal-view">
+    <header ondblclick="StealthModule.toggle()">
+      <div class="brand">
+        <h1 id="ui-title">SafePath BD — Child Legal Aid</h1>
+        <p id="ui-sub">Zero-Log Legal Info &amp; 2-Step Emergency Help</p>
+      </div>
+      <div class="top-btns">
+        <button class="pill-btn btn-lang" id="lang-btn" onclick="UIModule.toggleLang()">বাংলা</button>
+        <button class="pill-btn btn-fakecall" onclick="EscapeCallModule.start()">Fake Call</button>
+        <button class="pill-btn btn-hide" onclick="StealthModule.toggle()">Hide</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- EMERGENCY CARD -->
+      <div class="card">
+        <div class="card-head">
+          <h2 id="ui-sos-head">🚨 2-Step National Emergency Calling (Bangladesh)</h2>
+          <span style="font-size:11px;color:var(--muted);">Step 1: Select • Step 2: Dial</span>
+        </div>
+        <div class="sos-grid">
+          <button class="sos-item" onclick="EmergencyModule.select('1098', 'Child Helpline')">
+            <span class="sos-num">1098</span>
+            <span class="sos-desc">Child Helpline (Social Welfare)</span>
+          </button>
+          <button class="sos-item" onclick="EmergencyModule.select('999', 'National Emergency')">
+            <span class="sos-num">999</span>
+            <span class="sos-desc">Police / Ambulance / Fire</span>
+          </button>
+          <button class="sos-item" onclick="EmergencyModule.select('109', 'Stop Violence Helpline')">
+            <span class="sos-num">109</span>
+            <span class="sos-desc">Stop Violence &amp; Abuse</span>
+          </button>
+          <button class="sos-item" onclick="EmergencyModule.select('16430', 'National Legal Aid')">
+            <span class="sos-num">16430</span>
+            <span class="sos-desc">Free Govt. Legal Aid</span>
+          </button>
+          <button class="sos-item" onclick="EmergencyModule.select('333', 'Govt Info Service')">
+            <span class="sos-num">333</span>
+            <span class="sos-desc">Govt. Information Service</span>
+          </button>
+        </div>
+
+        <div id="step2-box">
+          <div>
+            <strong id="step2-label" style="color:var(--danger);font-size:14px;">Step 2: Confirm call</strong>
+            <div style="font-size:11px;color:var(--muted);">Connects directly to your phone's default calling app</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <a id="step2-link" class="dial-btn" href="tel:1098">📞 Dial Now</a>
+            <button class="pill-btn" style="background:#e2e8f0;" onclick="EmergencyModule.cancel()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="silent-sms-bar">
+          <span>Can't speak out loud? Copy a silent help message to paste in SMS/WhatsApp:</span>
+          <button id="copy-sms-btn" class="sms-copy-btn" onclick="EmergencyModule.copySilentSMS()">📋 Copy Silent SOS Text</button>
+        </div>
+      </div>
+
+      <!-- CHAT ASSISTANT CARD -->
+      <div class="card">
+        <div class="card-head">
+          <h2 id="ui-chat-head">⚖️ Child Legal Rights Assistant (Bangladesh Law)</h2>
+          <button class="pill-btn" style="background:#fee2e2;color:#991b1b;" onclick="ChatModule.wipe()">Wipe Chat</button>
+        </div>
+
+        <div class="chips">
+          <button class="chip" onclick="ChatModule.askPreset('How to stop a child marriage in Bangladesh?')">Stop Child Marriage</button>
+          <button class="chip" onclick="ChatModule.askPreset('What are my rights under Children Act 2013 if police question me?')">Children Act 2013 &amp; Police</button>
+          <button class="chip" onclick="ChatModule.askPreset('What is the law against cyberbullying and photo blackmail?')">Cyberbullying &amp; Blackmail</button>
+          <button class="chip" onclick="ChatModule.askPreset('What are child labor laws in Bangladesh?')">Child Labor Laws</button>
+          <button class="chip" onclick="ChatModule.askPreset('Legal protection against domestic abuse or beating')">Domestic Abuse Protection</button>
+        </div>
+
+        <div id="chat-box">
+          <div class="msg bot">
+            Hello! Tap any topic above or ask a question about Bangladesh child protection laws in English or বাংলা. Nothing you type is ever saved or logged.
+          </div>
+        </div>
+
+        <div class="input-bar">
+          <input type="text" id="user-input" placeholder="Ask about your rights in English or বাংলা..." onkeydown="if(event.key==='Enter') ChatModule.send()" />
+          <button class="icon-btn" onclick="ChatModule.voice()" title="Voice Input">🎤</button>
+          <button id="send-btn" onclick="ChatModule.send()">Ask</button>
+        </div>
+
+        <div class="footer-row">
+          <span>ℹ️ Educational legal literacy only — not formal court representation.</span>
+          <button class="verify-btn" onclick="UIModule.openAdvocates()">✅ Certified by 5 Advocates</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADVOCATE MODAL -->
+  <div id="adv-modal" class="modal-bg" onclick="if(event.target===this) UIModule.closeAdvocates()">
+    <div class="modal-box">
+      <div class="card-head">
+        <h2>✅ 5-Advocate Legal Audit &amp; Certification</h2>
+        <button class="pill-btn" style="background:#e2e8f0;" onclick="UIModule.closeAdvocates()">✕</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+        The legal corpus (Children Act 2013, Child Marriage Restraint Act 2017, Nari o Shishu Nirjaton Daman Ain 2000) and safety protocols are reviewed by 5 Bangladesh Bar Council enrolled advocates:
+      </p>
+      <div id="adv-list"></div>
+      <button class="pill-btn" style="background:var(--primary);color:#fff;width:100%;margin-top:12px;padding:10px;" onclick="UIModule.closeAdvocates()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+       PLUG-AND-PLAY CONFIGURATION
+       ============================================================================ */
+    const CONFIG = {
+      // Leave empty ("") right now to use the built-in verified legal guide.
+      // When you deploy your Python RAG server later, paste its full HTTPS URL here:
+      RAG_API_URL: "",
+
+      // Edit your 5 certifying lawyers & advocates right here:
+      CERTIFYING_ADVOCATES: [
+        { name: "Adv. [Name 1], Advocate", sanad: "[XXXXX]", court: "District & Sessions Judge Court" },
+        { name: "Adv. [Name 2], Advocate", sanad: "[XXXXX]", court: "Child Rights & Family Law" },
+        { name: "Adv. [Name 3], Advocate", sanad: "[XXXXX]", court: "High Court Division, Supreme Court" },
+        { name: "Adv. [Name 4], Advocate", sanad: "[XXXXX]", court: "National Legal Aid Panel Lawyer" },
+        { name: "Adv. [Name 5], Advocate", sanad: "[XXXXX]", court: "Cyber & Juvenile Justice" }
+      ]
+    };
+
+    /* ============================================================================
+       MODULE 1: STEALTH CALCULATOR
+       ============================================================================ */
+    const StealthModule = {
+      active: false,
+      toggle() {
+        this.active = !this.active;
+        document.getElementById("legal-view").style.display = this.active ? "none" : "block";
+        document.getElementById("calculator-view").style.display = this.active ? "flex" : "none";
+        document.title = this.active ? "Calculator" : "SafePath BD — Child Legal Aid & Emergency Helpline";
+        history.replaceState(null, "", this.active ? "#calc" : "#");
+      },
+      add(v) { document.getElementById("calc-display").value += v; },
+      clear() { document.getElementById("calc-display").value = ""; },
+      eval() {
+        const d = document.getElementById("calc-display");
+        if (/^[0-9+\-*/().\s]+$/.test(d.value)) {
+          try { d.value = Function('"use strict";return (' + d.value + ')')(); } catch { d.value = "Error"; }
+        }
+      }
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "x") {
+        e.preventDefault();
+        StealthModule.toggle();
+      }
+    });
+
+    /* ============================================================================
+       MODULE 2: FAKE CALL ESCAPE
+       ============================================================================ */
+    const EscapeCallModule = {
+      timer: null,
+      start() {
+        document.getElementById("fake-call-view").style.display = "flex";
+        document.getElementById("call-timer").innerText = "Incoming mobile call...";
+        if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
+      },
+      answer() {
+        let sec = 0;
+        clearInterval(this.timer);
+        this.timer = setInterval(() => {
+          sec++;
+          const m = String(Math.floor(sec / 60)).padStart(2, "0");
+          const s = String(sec % 60).padStart(2, "0");
+          document.getElementById("call-timer").innerText = `${m}:${s} • Connected`;
+        }, 1000);
+      },
+      end() {
+        clearInterval(this.timer);
+        document.getElementById("fake-call-view").style.display = "none";
+      }
+    };
+
+    /* ============================================================================
+       MODULE 3: 2-STEP EMERGENCY DIALER & SILENT SOS
+       ============================================================================ */
+    const EmergencyModule = {
+      select(num, name) {
+        const box = document.getElementById("step2-box");
+        document.getElementById("step2-label").innerText = `Step 2: Confirm call to ${num} (${name})`;
+        const link = document.getElementById("step2-link");
+        link.href = `tel:${num}`;
+        link.innerText = `📞 Dial ${num} Now`;
+        box.style.display = "flex";
+      },
+      cancel() { document.getElementById("step2-box").style.display = "none"; },
+      copySilentSMS() {
+        const text = "জরুরি সাহায্য প্রয়োজন! আমি একজন শিশু এবং বিপদে আছি। অনুগ্রহ করে আমার জন্য 1098 (চাইল্ড হেল্পলাইন) বা 999-এ কল করুন। (Urgent help needed! I am a child in danger. Please call 1098 or 999 for me.)";
+        navigator.clipboard.writeText(text).then(() => {
+          const btn = document.getElementById("copy-sms-btn");
+          btn.innerText = "✅ Copied! Paste in SMS/WhatsApp";
+          setTimeout(() => { btn.innerText = "📋 Copy Silent SOS Text"; }, 3000);
+        });
+      }
+    };
+
+    /* ============================================================================
+       MODULE 4: LEGAL KNOWLEDGE BASE & CHAT ENGINE
+       ============================================================================ */
+    const BuiltInLegalDB = [
+      {
+        keys: ["marriage", "child marriage", "বাল্যবিবাহ", "বিয়ে"],
+        answer: "Under the Child Marriage Restraint Act, 2017 (বাল্যবিবাহ নিরোধ আইন, ২০১৭), marriage under age 18 for girls and 21 for boys is illegal in Bangladesh. Under Section 7, the child cannot be punished. Call 1098 (Child Helpline) or 999 (Police), or report to the Upazila Nirbahi Officer (UNO) / Executive Magistrate to stop an arranged child marriage immediately.",
+        source: "Child Marriage Restraint Act, 2017 (Act No. VI of 2017) — Sections 2, 4, 5, 7 & 17."
+      },
+      {
+        keys: ["police", "arrest", "children act", "শিশু আইন", "থানা"],
+        answer: "Under the Children Act, 2013 (শিশু আইন, ২০১৩), anyone under age 18 is legally a child. Police cannot handcuff a child, keep a child in an adult jail cell, or question a child without a Child Affairs Police Officer (CAPO) and a parent, guardian, or probation officer present.",
+        source: "The Children Act, 2013 (Act No. XXIV of 2013) — Sections 4, 13, 44 & 52."
+      },
+      {
+        keys: ["cyber", "blackmail", "bully", "photo", "অনলাইন", "ব্ল্যাকমেইল"],
+        answer: "Online harassment, cyberbullying, and non-consensual photo sharing or blackmail of a child are punishable offences in Bangladesh. Save screenshots as evidence, never pay blackmailers, and call 1098 or 109 immediately for free support and police intervention.",
+        source: "Cyber Protection Ordinance, 2025 & Pornography Control Act, 2012 (Section 8)."
+      },
+      {
+        keys: ["labor", "labour", "work", "factory", "শ্রম", "কাজ"],
+        answer: "Under the Bangladesh Labour Act, 2006 (Section 34), employing any child under age 14 is prohibited, and adolescents (ages 14–18) are strictly banned from hazardous factory, transport, or dangerous work.",
+        source: "Bangladesh Labour Act, 2006 — Chapter III (Employment of Adolescent), Sections 34–44."
+      },
+      {
+        keys: ["abuse", "violence", "beat", "নির্যাতন", "মারধর"],
+        answer: "Every child has the legal right to protection from physical, emotional, and sexual abuse. You can seek immediate rescue, shelter, and free legal aid by calling 1098 (Child Helpline), 109 (Violence Against Women & Children), or 16430 (National Legal Aid).",
+        source: "The Children Act, 2013 (Section 70) & Nari o Shishu Nirjaton Daman Ain, 2000."
+      }
+    ];
+
+    const ChatModule = {
+      askPreset(q) {
+        document.getElementById("user-input").value = q;
+        this.send();
+      },
+      async send() {
+        const input = document.getElementById("user-input");
+        const q = input.value.trim();
+        if (!q) return;
+        input.value = "";
+        this.appendMsg("user", q);
+
+        if (CONFIG.RAG_API_URL) {
+          try {
+            const res = await fetch(CONFIG.RAG_API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ question: q })
+            });
+            const data = await res.json();
+            this.appendMsg("bot", data.answer, data.source || "Verified Bangladesh Legal Corpus");
+            return;
+          } catch (err) {
+            // Falls back automatically to built-in offline database
+          }
+        }
+
+        const lower = q.toLowerCase();
+        const match = BuiltInLegalDB.find(item => item.keys.some(k => lower.includes(k)));
+        if (match) {
+          this.appendMsg("bot", match.answer, match.source);
+        } else {
+          this.appendMsg(
+            "bot",
+            "I can help with Child Marriage (বাল্যবিবাহ), Police & Children Act 2013 (শিশু আইন), Cyberbullying/Blackmail, Child Labor, or Abuse Protection. Tap one of the topic chips above or call 1098 (free, 24/7) to speak directly with a child protection counselor.",
+            "National Child Helpline 1098 & NLASO Helpline 16430"
+          );
+        }
+      },
+      appendMsg(role, text, source = "") {
+        const box = document.getElementById("chat-box");
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+        div.innerText = text;
+
+        if (role === "bot" && source) {
+          const tools = document.createElement("div");
+          tools.className = "msg-tools";
+          const link = document.createElement("span");
+          link.className = "tool-link";
+          link.innerText = "📜 View Legal Citation";
+          const drawer = document.createElement("div");
+          drawer.className = "source-drawer";
+          drawer.innerText = source;
+          link.onclick = () => {
+            drawer.style.display = drawer.style.display === "block" ? "none" : "block";
+          };
+          tools.appendChild(link);
+          div.appendChild(tools);
+          div.appendChild(drawer);
+        }
+
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      },
+      wipe() {
+        document.getElementById("chat-box").innerHTML =
+          '<div class="msg bot">Chat wiped. Ask any question about Bangladesh child protection laws in English or বাংলা.</div>';
+      },
+      voice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          alert("Voice input is not supported in this browser.");
+          return;
+        }
+        const rec = new SR();
+        rec.lang = UIModule.bn ? "bn-BD" : "en-US";
+        rec.onresult = (e) => {
+          document.getElementById("user-input").value = e.results[0][0].transcript;
+        };
+        rec.start();
+      }
+    };
+
+    /* ============================================================================
+       MODULE 5: LANGUAGE TOGGLE & ADVOCATE MODAL
+       ============================================================================ */
+    const UIModule = {
+      bn: false,
+      toggleLang() {
+        this.bn = !this.bn;
+        document.getElementById("lang-btn").innerText = this.bn ? "English" : "বাংলা";
+        document.getElementById("ui-title").innerText = this.bn ? "সেফপাথ বিডি — শিশু আইনি সহায়তা" : "SafePath BD — Child Legal Aid";
+        document.getElementById("ui-sub").innerText = this.bn ? "গোপনীয় আইনি তথ্য ও ২-ধাপে জরুরি কল" : "Zero-Log Legal Info & 2-Step Emergency Help";
+        document.getElementById("ui-sos-head").innerText = this.bn ? "🚨 ২-ধাপে জাতীয় জরুরি কল (বাংলাদেশ)" : "🚨 2-Step National Emergency Calling (Bangladesh)";
+        document.getElementById("ui-chat-head").innerText = this.bn ? "⚖️ শিশু অধিকার ও আইন সহায়ক" : "⚖️ Child Legal Rights Assistant (Bangladesh Law)";
+      },
+      openAdvocates() {
+        const list = document.getElementById("adv-list");
+        list.innerHTML = CONFIG.CERTIFYING_ADVOCATES.map(a =>
+          `<div class="adv-row"><strong>${a.name}</strong><br/><span style="color:var(--muted);font-size:12px;">Sanad No: ${a.sanad} • ${a.court}</span></div>`
+        ).join("");
+        document.getElementById("adv-modal").style.display = "flex";
+      },
+      closeAdvocates() {
+        document.getElementById("adv-modal").style.display = "none";
+      }
+    };
+  </script>
+</body>
+</html>
